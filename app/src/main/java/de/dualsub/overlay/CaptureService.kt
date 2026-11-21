@@ -15,6 +15,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
@@ -43,7 +44,7 @@ class CaptureService : Service() {
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null
     // One Tesseract per core in use: subtitle lines are OCR'd in parallel.
-    private var ocrPool = Executors.newFixedThreadPool(DEFAULT_ENGINES)
+    private var ocrPool = backgroundPool(DEFAULT_ENGINES)
     private var engines: List<TessBaseAPI> = emptyList()
     // English engines, loaded in the background the first time an English line
     // turns up, so German-only viewing never pays for them.
@@ -91,10 +92,10 @@ class CaptureService : Service() {
         if (omp > 0) android.system.Os.setenv("OMP_NUM_THREADS", omp.toString(), true)
         engineCount = intent.getIntExtra(EXTRA_ENGINES, DEFAULT_ENGINES).coerceIn(1, 4)
         ocrPool.shutdown()
-        ocrPool = Executors.newFixedThreadPool(engineCount)
+        ocrPool = backgroundPool(engineCount)
 
         if (intent.getBooleanExtra(EXTRA_BENCH, false)) {
-            worker = HandlerThread("ocr").also { it.start() }
+            worker = HandlerThread("ocr", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
             handler = Handler(worker.looper)
             handler.post {
                 try { bench(omp, engineCount) } catch (e: Exception) { Diag.error("Benchmark failed", e) }
@@ -107,7 +108,7 @@ class CaptureService : Service() {
         val data: Intent = intent.getParcelableExtra(EXTRA_DATA) ?: return START_NOT_STICKY
         running = true
 
-        worker = HandlerThread("ocr").also { it.start() }
+        worker = HandlerThread("ocr", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
         handler = Handler(worker.looper)
         translator = Translator(filesDir)
         net.execute { translator.warmUp() }     // open the TLS connection before the first line
@@ -613,6 +614,18 @@ class CaptureService : Service() {
 
     companion object {
         const val TAG = "DualSubOcr"
+
+        /**
+         * OCR threads at background priority, so the video app playing underneath
+         * always gets the CPU first. Tesseract's OpenMP threads are started from
+         * these and inherit the priority.
+         */
+        private fun backgroundPool(n: Int) = Executors.newFixedThreadPool(n) { r ->
+            Thread {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                r.run()
+            }
+        }
         const val EXTRA_RESULT_CODE = "code"
         const val EXTRA_DATA = "data"
         const val EXTRA_SCALE = "scale"
