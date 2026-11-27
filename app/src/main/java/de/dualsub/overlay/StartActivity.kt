@@ -61,8 +61,8 @@ class StartActivity : Activity() {
         }
         setContentView(layout())
         toggle.requestFocus()
-        // Show this month's DeepL usage even while the overlay is off.
-        if (Diag.deeplUsage.isEmpty()) {
+        // Show which translator is in use (and DeepL's usage) even while the overlay is off.
+        if (Diag.usage.isEmpty()) {
             Thread { Translator(filesDir).warmUp() }.start()
         }
     }
@@ -189,7 +189,7 @@ class StartActivity : Activity() {
             Diag.medianDelayMs()?.let { parts += "typical delay %.1f s".format(it / 1000.0) }
             if (Diag.skipped > 0) parts += "${Diag.skipped} unclear ${if (Diag.skipped == 1) "read" else "reads"} skipped"
         }
-        if (Diag.deeplUsage.isNotEmpty()) parts += "DeepL ${Diag.deeplUsage} this month"
+        if (Diag.usage.isNotEmpty()) parts += Diag.usage
         stats.text = parts.joinToString("  ·  ")
         error.text = Diag.lastError.let { if (it.isEmpty()) "" else "Last error: $it" }
         // Hold the list still while it is being read: new lines go on top and

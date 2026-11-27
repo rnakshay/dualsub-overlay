@@ -33,7 +33,7 @@ behind the text.</sub>
 ## How it works
 
 ```
- screen ──► change check ──► OCR ──► language ──► DeepL ──► overlay
+ screen ──► change check ──► OCR ──► language ──► Azure ──► overlay
  capture    (200 ms, cheap)  (Tesseract,  (DE or EN)          (above the
                               on device)                       subtitle)
 ```
@@ -103,10 +103,20 @@ adb shell appops set de.dualsub.overlay PROJECT_MEDIA allow
 adb shell appops set de.dualsub.overlay SYSTEM_ALERT_WINDOW allow
 ```
 
-**3. Add a DeepL key.** Sign up for the free
-[DeepL API](https://www.deepl.com/pro-api) plan (500,000 characters a month —
-roughly ten hours of TV) and copy the key from your account; free keys end in
-`:fx`. Then:
+**3. Add a translator key.** Azure Translator is the default: its free tier
+(F0) gives 2,000,000 characters a month — about forty hours of TV — and stops
+at the cap rather than billing. In the [Azure portal](https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation)
+create a Translator resource on the **Free F0** tier, then copy **KEY 1** and
+the **Location/Region** from its *Keys and Endpoint* page:
+
+```
+./set-key.sh --azure  # paste the key (nothing is echoed), then type the region
+```
+
+DeepL reads better but its free plan is 500,000 characters a month. To use it
+instead, skip the Azure key (or remove it with `./set-key.sh --azure --remove`)
+and store a [DeepL API](https://www.deepl.com/pro-api) key; free keys end in
+`:fx`:
 
 ```
 ./set-key.sh          # paste the key at the prompt; nothing is echoed

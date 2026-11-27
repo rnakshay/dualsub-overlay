@@ -63,7 +63,7 @@ object Direction {
         }
     }
 
-    /** DeepL target for a line in [source]. */
+    /** DeepL target for a line in [source] (Azure uses plain "de" / "en"). */
     fun targetFor(source: String) = if (source == "EN") "DE" else "EN-GB"
 
     private val NON_LETTERS = Regex("[^\\p{L}']+")

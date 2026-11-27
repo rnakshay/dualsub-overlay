@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
  *
  * Capture the bottom of the screen every 300 ms -> keep only near-white pixels
  * (subtitle text) -> if the set of text cells changed, OCR the text's bounding
- * box with Tesseract -> DeepL on a separate thread -> Overlay.
+ * box with Tesseract -> Azure or DeepL on a separate thread -> Overlay.
  *
  * `adb logcat -s DualSubOcr` shows every line with its timings.
  */
@@ -113,7 +113,7 @@ class CaptureService : Service() {
         translator = Translator(filesDir)
         net.execute { translator.warmUp() }     // open the TLS connection before the first line
         overlay = Overlay(this).also { it.attach() }
-        if (!translator.ready) Diag.error("No DeepL key (files/deepl_key): nothing will be translated")
+        if (!translator.ready) Diag.error("No translator key (files/azure_key or files/deepl_key): nothing will be translated")
 
         val bounds = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
         screenH = bounds.height()
@@ -352,7 +352,7 @@ class CaptureService : Service() {
         net.execute {
             val tNet = SystemClock.elapsedRealtimeNanos()
             val english = translator.translate(query, source)
-            val deeplMs = ms(tNet, SystemClock.elapsedRealtimeNanos())
+            val netMs = ms(tNet, SystemClock.elapsedRealtimeNanos())
             // A newer generation is fine if it is still the same German line.
             if (english == null || (gen != generation && german != lastGerman)) {
                 if (english == null) Diag.warn("#$n not translated: ${shown.replace("|", " / ")}")
@@ -363,7 +363,7 @@ class CaptureService : Service() {
             overlay.show(english, bottomPx)
             val age = ageMs(frameNanos)
             Diag.shown(age)
-            Diag.info("#$n ${secs(age)} $dir (ocr ${secs(ocrMs)}, deepl ${secs(deeplMs)})  " +
+            Diag.info("#$n ${secs(age)} $dir (ocr ${secs(ocrMs)}, ${translator.name.lowercase()} ${secs(netMs)})  " +
                     "${shown.replace("|", " / ")}  →  ${english.replace('\n', ' ')}")
         }
     }
@@ -605,7 +605,7 @@ class CaptureService : Service() {
                 enginesEn = emptyList()
                 val chars = if (::translator.isInitialized) translator.charsSent else 0
                 running = false
-                Diag.info("Stopped after $lines lines, $chars characters sent to DeepL")
+                Diag.info("Stopped after $lines lines, $chars characters sent to ${translator.name}")
                 worker.quitSafely()
             }
         }

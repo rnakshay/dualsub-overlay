@@ -28,7 +28,7 @@ object Diag {
     @Volatile var skipped = 0
         private set
     private val delays = ArrayDeque<Long>()
-    @Volatile var deeplUsage: String = ""
+    @Volatile var usage: String = ""   // "DeepL 1 of 2 this month", or just "Azure"
     @Volatile var lastError: String = ""
         private set
 
