@@ -137,6 +137,11 @@ class Translator(filesDir: File) {
      */
     fun warmUp() {
         when (provider) {
+            Provider.AZURE -> awaitNetwork(AZURE_HOST)
+            Provider.DEEPL -> awaitNetwork(deeplHost(deepl!!))
+            null -> {}
+        }
+        when (provider) {
             Provider.AZURE -> {
                 if (azure("ok", "EN") != null) {
                     Diag.usage = "Azure"
@@ -145,6 +150,24 @@ class Translator(filesDir: File) {
             }
             Provider.DEEPL -> deeplUsage()
             null -> {}
+        }
+    }
+
+    /**
+     * Started after a reboot, the overlay can be up before the network and the
+     * VPN are, and the first request would fail and turn the dot red. Waits up
+     * to a minute for the host to resolve; after that, the normal error shows.
+     */
+    private fun awaitNetwork(host: String) {
+        repeat(NETWORK_TRIES) { i ->
+            try {
+                java.net.InetAddress.getByName(host)
+                if (i > 0) Diag.info("Network up after ${i * NETWORK_WAIT_MS / 1000} s")
+                return
+            } catch (_: Exception) {
+                if (i == 0) Diag.info("Waiting for the network…")
+                Thread.sleep(NETWORK_WAIT_MS)
+            }
         }
     }
 
@@ -166,6 +189,9 @@ class Translator(filesDir: File) {
     }
 
     private companion object {
+        const val AZURE_HOST = "api.cognitive.microsofttranslator.com"
+        const val NETWORK_TRIES = 20
+        const val NETWORK_WAIT_MS = 3000L
         fun deeplHost(k: String) = if (k.endsWith(":fx")) "api-free.deepl.com" else "api.deepl.com"
 
         fun readLines(f: File): List<String>? = f.takeIf { it.exists() }?.readLines()

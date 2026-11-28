@@ -67,7 +67,9 @@ Measured live on Prime Video on a TCL Android 11 TV (Realtek, 4× Cortex-A55 @
 Open **DualSub Overlay**, press **Turn on** — it returns to whatever was
 playing. Open it again to turn it off, change direction (*Auto-detect*,
 *German → English*, *English → German*), switch **Start after reboot** on so
-it comes back by itself when the TV restarts, or see what it has been doing —
+it comes back by itself when the TV restarts (on TCL TVs, also set its
+auto-start to *Open* in Safety Guard → Permission Shield, or the firmware
+never tells it the TV booted), or see what it has been doing —
 newest first; press → on the remote to scroll back through it:
 
 <table>

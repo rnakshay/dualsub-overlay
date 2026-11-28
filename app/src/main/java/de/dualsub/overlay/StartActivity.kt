@@ -125,6 +125,23 @@ class StartActivity : Activity() {
                 }
             }
             addView(autostart)
+            // A shortcut, not the setting itself: on Android 11 setProcessLimit
+            // also reads DeviceConfig as the caller, and READ_DEVICE_CONFIG is
+            // signature|preinstalled, so a sideloaded app can't set the limit.
+            addView(text("TV slow? Background process limit", 13f, GREY).apply { setPadding(0, dp(24), 0, dp(4)) })
+            addView(Button(context).apply {
+                text = "Developer options"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                minWidth = dp(180)
+                isAllCaps = false
+                setOnClickListener {
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                    } catch (e: android.content.ActivityNotFoundException) {
+                        Diag.warn("Developer options are not available on this TV")
+                    }
+                }
+            })
         }, LinearLayout.LayoutParams(dp(300), LinearLayout.LayoutParams.MATCH_PARENT))
 
         // Right: status line, last error, recent events.
