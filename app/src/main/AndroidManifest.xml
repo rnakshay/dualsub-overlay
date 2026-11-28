@@ -30,11 +30,13 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
-        <!-- Turns the overlay back on after a reboot, when that is switched on. -->
+        <!-- Turns the overlay back on after a reboot, when that is switched on.
+             BOOT_COMPLETED goes to receivers one at a time in priority order;
+             a high priority gets it early (just behind the VPN's, at 999). -->
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
-            <intent-filter>
+            <intent-filter android:priority="998">
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
