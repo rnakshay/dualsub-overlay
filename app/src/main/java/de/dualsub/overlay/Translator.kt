@@ -16,7 +16,7 @@ import java.net.URLEncoder
  * are put in the app's private storage over `adb shell run-as` by set-key.sh,
  * so a key never travels as a command-line argument.
  */
-class Translator(filesDir: File) {
+class Translator(private val filesDir: File) {
 
     private enum class Provider(val label: String) { AZURE("Azure"), DEEPL("DeepL") }
 
@@ -51,6 +51,7 @@ class Translator(filesDir: File) {
             null -> null
         } ?: return null
         charsSent += text.length
+        if (provider == Provider.AZURE) countAzure(text.length)
         cache.put("$source|$text", out)
         return out
     }
@@ -144,7 +145,7 @@ class Translator(filesDir: File) {
         when (provider) {
             Provider.AZURE -> {
                 if (azure("ok", "EN") != null) {
-                    Diag.usage = "Azure"
+                    countAzure(2)
                     Diag.info("Azure Translator ready (region ${azure!![1]})")
                 }
             }
@@ -188,7 +189,25 @@ class Translator(filesDir: File) {
         }
     }
 
+    /**
+     * Azure has no usage endpoint a key can read, so the characters sent are
+     * counted here, per calendar month, in files/azure_chars ("2026-12 12345").
+     * Only this TV's use is counted; the Azure portal's Metrics page has the
+     * real figure.
+     */
+    private fun countAzure(chars: Int) = synchronized(AZURE_COUNT_LOCK) {
+        val f = File(filesDir, "azure_chars")
+        val month = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.ROOT).format(java.util.Date())
+        val saved = runCatching { f.readText().trim().split(" ") }.getOrNull()
+        val before = if (saved?.size == 2 && saved[0] == month) saved[1].toLongOrNull() ?: 0 else 0
+        val total = before + chars
+        runCatching { f.writeText("$month $total") }
+        Diag.usage = "Azure ~%,d of %,d this month".format(total, AZURE_FREE_CHARS)
+    }
+
     private companion object {
+        val AZURE_COUNT_LOCK = Any()
+        const val AZURE_FREE_CHARS = 2_000_000L
         const val AZURE_HOST = "api.cognitive.microsofttranslator.com"
         const val NETWORK_TRIES = 20
         const val NETWORK_WAIT_MS = 3000L
