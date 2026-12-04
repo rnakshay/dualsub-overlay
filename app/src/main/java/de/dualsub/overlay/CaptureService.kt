@@ -44,7 +44,9 @@ class CaptureService : Service() {
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null
     // One Tesseract per core in use: subtitle lines are OCR'd in parallel.
-    private var ocrPool = backgroundPool(DEFAULT_ENGINES)
+    private var ocrPool = ocrThreads(DEFAULT_ENGINES, DEFAULT_NICE)
+    // OCR thread priority; settable at start (--ei nice 10) to compare live.
+    private var ocrNice = DEFAULT_NICE
     private var engines: List<TessBaseAPI> = emptyList()
     // English engines, loaded in the background the first time an English line
     // turns up, so German-only viewing never pays for them.
@@ -91,11 +93,12 @@ class CaptureService : Service() {
         val omp = intent.getIntExtra(EXTRA_OMP, DEFAULT_OMP)
         if (omp > 0) android.system.Os.setenv("OMP_NUM_THREADS", omp.toString(), true)
         engineCount = intent.getIntExtra(EXTRA_ENGINES, DEFAULT_ENGINES).coerceIn(1, 4)
+        ocrNice = intent.getIntExtra(EXTRA_NICE, DEFAULT_NICE).coerceIn(0, 19)
         ocrPool.shutdown()
-        ocrPool = backgroundPool(engineCount)
+        ocrPool = ocrThreads(engineCount, ocrNice)
 
         if (intent.getBooleanExtra(EXTRA_BENCH, false)) {
-            worker = HandlerThread("ocr", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
+            worker = HandlerThread("ocr", ocrNice).also { it.start() }
             handler = Handler(worker.looper)
             handler.post {
                 try { bench(omp, engineCount) } catch (e: Exception) { Diag.error("Benchmark failed", e) }
@@ -108,7 +111,7 @@ class CaptureService : Service() {
         val data: Intent = intent.getParcelableExtra(EXTRA_DATA) ?: return START_NOT_STICKY
         running = true
 
-        worker = HandlerThread("ocr", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
+        worker = HandlerThread("ocr", ocrNice).also { it.start() }
         handler = Handler(worker.looper)
         translator = Translator(filesDir)
         net.execute { translator.warmUp() }     // open the TLS connection before the first line
@@ -123,7 +126,7 @@ class CaptureService : Service() {
         bandTop = (height * BAND_FROM).toInt()
         Diag.resetSession()
         Diag.info("Started (${Direction.label()}): capture ${width}x$height, every ${INTERVAL_MS} ms, " +
-                "$engineCount OCR engine(s) x $omp threads")
+                "$engineCount OCR engine(s) x $omp threads, OCR nice $ocrNice")
 
         val mpm = getSystemService(MediaProjectionManager::class.java)
         val mp = mpm.getMediaProjection(code, data) ?: run {
@@ -618,13 +621,12 @@ class CaptureService : Service() {
         const val TAG = "DualSubOcr"
 
         /**
-         * OCR threads at background priority, so the video app playing underneath
-         * always gets the CPU first. Tesseract's OpenMP threads are started from
-         * these and inherit the priority.
+         * OCR threads at priority [nice]. Tesseract's OpenMP threads are started
+         * from these and inherit the priority.
          */
-        private fun backgroundPool(n: Int) = Executors.newFixedThreadPool(n) { r ->
+        private fun ocrThreads(n: Int, nice: Int) = Executors.newFixedThreadPool(n) { r ->
             Thread {
-                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                Process.setThreadPriority(nice)
                 r.run()
             }
         }
@@ -634,7 +636,15 @@ class CaptureService : Service() {
         const val EXTRA_OMP = "omp"
         const val EXTRA_ENGINES = "engines"
         const val EXTRA_BENCH = "bench"
+        const val EXTRA_NICE = "nice"
         private const val DEFAULT_OMP = 2
+        /**
+         * Normal priority. At background priority (10) the video app, the
+         * compositor and the decoder always went first, and on ARD OCR took
+         * 1.7 s a subtitle instead of 1.2 s, with no visible gain for the video:
+         * playback stayed smooth either way.
+         */
+        private const val DEFAULT_NICE = Process.THREAD_PRIORITY_DEFAULT
         @Volatile var running = false
             private set
         private const val NOTIFICATION_ID = 1

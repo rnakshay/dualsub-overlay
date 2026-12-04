@@ -248,6 +248,8 @@ class StartActivity : Activity() {
                     service.putExtra(CaptureService.EXTRA_OMP, extras.getInt(CaptureService.EXTRA_OMP))
                 if (extras.containsKey(CaptureService.EXTRA_ENGINES))
                     service.putExtra(CaptureService.EXTRA_ENGINES, extras.getInt(CaptureService.EXTRA_ENGINES))
+                if (extras.containsKey(CaptureService.EXTRA_NICE))
+                    service.putExtra(CaptureService.EXTRA_NICE, extras.getInt(CaptureService.EXTRA_NICE))
             }
             startForegroundService(service)
             finish()        // back to whatever was playing
