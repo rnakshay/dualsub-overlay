@@ -407,7 +407,9 @@ class CaptureService : Service() {
                         Bitmap.Config.ARGB_8888)
                     val api = engines[e]
                     api.setImage(bmp)
-                    val text = (api.utF8Text ?: "").replace('\n', ' ').trim()
+                    // A lone capital I ("And if I were") reads as '|'; subtitles
+                    // never contain a real pipe.
+                    val text = (api.utF8Text ?: "").replace('\n', ' ').replace('|', 'I').trim()
                     val conf = api.meanConfidence()
                     api.clear()
                     text to conf
