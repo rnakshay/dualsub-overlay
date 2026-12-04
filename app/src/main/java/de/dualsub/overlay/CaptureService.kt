@@ -607,7 +607,7 @@ class CaptureService : Service() {
                 enginesEn = emptyList()
                 val chars = if (::translator.isInitialized) translator.charsSent else 0
                 running = false
-                Diag.info("Stopped after $lines lines, $chars characters sent to ${translator.name}")
+                Diag.info("Stopped after $lines lines, $chars characters sent to ${if (::translator.isInitialized) translator.name else "translator"}")
                 worker.quitSafely()
             }
         }
