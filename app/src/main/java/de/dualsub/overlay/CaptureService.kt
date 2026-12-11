@@ -639,12 +639,18 @@ class CaptureService : Service() {
         const val EXTRA_NICE = "nice"
         private const val DEFAULT_OMP = 2
         /**
-         * Normal priority. At background priority (10) the video app, the
-         * compositor and the decoder always went first, and on ARD OCR took
-         * 1.7 s a subtitle instead of 1.2 s, with no visible gain for the video:
-         * playback stayed smooth either way.
+         * Just below normal, so the app on screen wins whenever the two compete
+         * for a core (nice 9 weighs about 1/7 of nice 0), while idle cores still
+         * run OCR at full speed.
+         *
+         * Not 10: from THREAD_PRIORITY_BACKGROUND up, Android also moves the
+         * thread into its background profile (low-energy schedtune group,
+         * 40 ms timer slack, low I/O priority). There OCR took 1.7 s a subtitle
+         * on ARD instead of 1.2 s at nice 0. At nice 0 it competed evenly with
+         * the video app, and Hotstar's main thread froze long enough for an ANR
+         * while the TV was short on memory.
          */
-        private const val DEFAULT_NICE = Process.THREAD_PRIORITY_DEFAULT
+        private const val DEFAULT_NICE = 9
         @Volatile var running = false
             private set
         private const val NOTIFICATION_ID = 1
