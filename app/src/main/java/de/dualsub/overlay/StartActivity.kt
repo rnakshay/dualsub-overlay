@@ -31,6 +31,8 @@ class StartActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var stats: TextView
     private lateinit var error: TextView
+    private lateinit var sync: TextView
+    private var syncWhere = ""
     private lateinit var events: TextView
     private lateinit var eventScroll: ScrollView
     private lateinit var toggle: Button
@@ -48,6 +50,7 @@ class StartActivity : Activity() {
         super.onCreate(savedInstanceState)
         Diag.init(this)
         Direction.load(this)
+        Transcript.init(this)
         when (intent.getStringExtra("action")) {
             "stop" -> { stop(); finish(); return }
             "bench" -> {
@@ -70,6 +73,8 @@ class StartActivity : Activity() {
     override fun onResume() {
         super.onResume()
         visible = true
+        val ip = SyncServer.addresses().firstOrNull()
+        syncWhere = "${ip ?: "this TV"}:${SyncServer.PORT}  ·  code ${SyncServer.code(this)}"
         if (::status.isInitialized) main.post(ticker)
     }
 
@@ -152,6 +157,8 @@ class StartActivity : Activity() {
             addView(stats)
             error = text("", 13f, RED).apply { setPadding(0, 0, 0, dp(6)) }
             addView(error)
+            sync = text("", 13f, GREY).apply { setPadding(0, 0, 0, dp(6)) }
+            addView(sync)
             addView(text("Recent events, newest first  ·  press → to scroll", 11f, GREY).apply {
                 setPadding(0, dp(6), 0, dp(4))
             })
@@ -208,6 +215,11 @@ class StartActivity : Activity() {
         }
         if (Diag.usage.isNotEmpty()) parts += Diag.usage
         stats.text = parts.joinToString("  ·  ")
+        val waiting = Transcript.waiting()
+        sync.text = (Transcript.current()?.let { "Recording: $it\n" } ?: "") +
+                "Phone sync: $syncWhere" +
+                (if (on) "" else "  (while on)") +
+                (if (waiting > 0) "  ·  $waiting ${if (waiting == 1) "session" else "sessions"} waiting" else "")
         error.text = Diag.lastError.let { if (it.isEmpty()) "" else "Last error: $it" }
         // Hold the list still while it is being read: new lines go on top and
         // would push what's on screen down.

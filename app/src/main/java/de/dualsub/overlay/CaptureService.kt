@@ -110,6 +110,8 @@ class CaptureService : Service() {
         @Suppress("DEPRECATION")
         val data: Intent = intent.getParcelableExtra(EXTRA_DATA) ?: return START_NOT_STICKY
         running = true
+        Transcript.init(this)
+        SyncServer.start(this)
 
         worker = HandlerThread("ocr", ocrNice).also { it.start() }
         handler = Handler(worker.looper)
@@ -346,6 +348,7 @@ class CaptureService : Service() {
         val dir = if (source == "EN") "EN→DE" else "DE→EN"
         translator.cached(query, source)?.let { english ->
             overlay.show(english, bottomPx)
+            Transcript.record(source, query, english)
             val age = ageMs(frameNanos)
             Diag.shown(age)
             Diag.info("#$n ${secs(age)} $dir (cached)  ${shown.replace("|", " / ")}  →  ${english.replace('\n', ' ')}")
@@ -356,10 +359,15 @@ class CaptureService : Service() {
             val tNet = SystemClock.elapsedRealtimeNanos()
             val english = translator.translate(query, source)
             val netMs = ms(tNet, SystemClock.elapsedRealtimeNanos())
+            if (english == null) {
+                Diag.warn("#$n not translated: ${shown.replace("|", " / ")}")
+                return@execute
+            }
+            // The line was on screen, even if its English came too late to show.
+            Transcript.record(source, query, english)
             // A newer generation is fine if it is still the same German line.
-            if (english == null || (gen != generation && german != lastGerman)) {
-                if (english == null) Diag.warn("#$n not translated: ${shown.replace("|", " / ")}")
-                else Diag.info("#$n dropped, screen moved on before its English arrived: " +
+            if (gen != generation && german != lastGerman) {
+                Diag.info("#$n dropped, screen moved on before its English arrived: " +
                         shown.replace("|", " / "))
                 return@execute
             }
@@ -593,6 +601,10 @@ class CaptureService : Service() {
 
     override fun onDestroy() {
         if (::overlay.isInitialized) overlay.detach()
+        if (running) {
+            SyncServer.stop()
+            Thread { Transcript.end("overlay stopped") }.start()
+        }
         net.shutdownNow()
         ocrPool.shutdown()
         // Tear down on the worker: an OCR call may be running there right now,
