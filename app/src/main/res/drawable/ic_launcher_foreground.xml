@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two subtitle bars: the English (yellow) sitting on the German (white). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFE27A"
-        android:pathData="M39,44 h30 a5,5 0 0 1 0,10 h-30 a5,5 0 0 1 0,-10 z" />
-    <path
-        android:fillColor="#F2F2F2"
-        android:pathData="M33,60 h42 a5,5 0 0 1 0,10 h-42 a5,5 0 0 1 0,-10 z" />
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A line of dialogue as it plays: the German line, the English under it.
+         DualSub Vocab's icon is this bubble turned into a study card. -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,32 H78 A8,8 0 0 1 86,40 V64 A8,8 0 0 1 78,72 H50 L40,81 V72 H30 A8,8 0 0 1 22,64 V40 A8,8 0 0 1 30,32 Z" />
+    <path android:fillColor="#FF1A237E" android:pathData="M34.5,42 H73.5 A4.5,4.5 0 0 1 73.5,51 H34.5 A4.5,4.5 0 0 1 34.5,42 Z" />
+    <path android:fillColor="#FFB0B8D8" android:pathData="M33.5,57 H64.5 A3.5,3.5 0 0 1 64.5,64 H33.5 A3.5,3.5 0 0 1 33.5,57 Z" />
 </vector>

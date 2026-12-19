@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- For themed icons: the bubble with the lines cut out of it. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M30,32 H78 A8,8 0 0 1 86,40 V64 A8,8 0 0 1 78,72 H50 L40,81 V72 H30 A8,8 0 0 1 22,64 V40 A8,8 0 0 1 30,32 Z M34.5,42 H73.5 A4.5,4.5 0 0 1 73.5,51 H34.5 A4.5,4.5 0 0 1 34.5,42 Z M33.5,57 H64.5 A3.5,3.5 0 0 1 64.5,64 H33.5 A3.5,3.5 0 0 1 33.5,57 Z" />
+</vector>
