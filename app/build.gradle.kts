@@ -41,5 +41,5 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // android.jar's org.json is only stubs off the device.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
 }
