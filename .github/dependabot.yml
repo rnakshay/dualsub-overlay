@@ -1,0 +1,16 @@
+# Dependabot: weekly pull requests to update the app's libraries and the
+# workflows' actions, and security-fix PRs as soon as an advisory lands.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # One PR for all minor and patch updates, rather than one per library.
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
